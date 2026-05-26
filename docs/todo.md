@@ -46,64 +46,57 @@ Accented characters must be encoded as hex escapes:
 - `¡` → `\xA1`
 
 ## Phase 2: Text Display and Pagination
-- [ ] Create text rendering system
-- [ ] Implement word wrapping for display width
-- [ ] Add page navigation logic
-- [ ] handle line height spacing
-- [ ] display % of progression instead of page x/z
-- [ ] Test with sample text content
-- [ ] Optimize text display performance
+- [X] Create text rendering system
+- [X] Implement word wrapping for display width
+- [X] Add page navigation logic
+- [X] handle line height spacing
+- [X] display % of progression instead of page x/z
 
 ## Phase 3: Storage System
-- [ ] Design flash storage structure
-- [ ] Implement book position saving/loading (remember last book and last read character position)
-- [ ] Add error handling for storage operations
-- [ ] Test storage reliability
-- [ ] Optimize storage usage
+- [x] Design flash storage structure (LittleFS + Preferences)
+- [x] Implement LittleFS initialization and filesystem operations
+- [x] Create book position saving/loading using Preferences
+- [x] Add basic error handling for storage operations
+- [x] Test storage reliability with sample books (mobydick.txt)
 
-## Phase 4: EPUB Processing Script
-- [ ] Create nodejs script to extract raw text from EPUB
-- [ ] Implement basic text cleaning
-- [ ] encode french/spanish accents
-- [ ] Add pagination markers
-- [ ] Test with sample EPUB files
-- [ ] Create conversion pipeline
+## Phase 4: display book content
 
+- [ ] Display first page of the book instead of demo text
+- [ ] wait a few seconds, then display next page and loop again
+- [ ] update progression %
 
 ## Phase 5: Button Integration
+
 - [ ] Select GPIO pins for buttons (suggest: GPIO 23, 22, 21)
 - [ ] Implement button debouncing
 - [ ] Add button event handling
 - [ ] Test button functionality with display updates
-- [ ] Implement power-saving between button presses
 
 ## Phase 6: Book Selection Menu
+
 - [ ] Design simple text-based menu
 - [ ] Implement arrow navigation
 - [ ] Add book selection logic
 - [ ] Create book metadata structure (title+author string)
 - [ ] Test menu navigation
 
-## Phase 8: Integration
-- [ ] Combine all components
-- [ ] Implement complete reading flow
-- [ ] Add error handling throughout
-- [ ] Test full system
-- [ ] Optimize power consumption
+## Phase 7: Final Touches
 
-## Phase 8: Final Touches
-- [ ] Add basic battery monitoring
-- [ ] Implement sleep mode when idle
-- [ ] Add visual feedback for button presses
-- [ ] Final testing and bug fixing
 - [ ] Documentation
 
-## Phase 9: Power Optimization
-- [ ] Disable serial communication in production mode
-- [ ] Optimize CPU frequency for e-ink display
-- [ ] Implement aggressive power saving between page turns
-- [ ] Test power consumption with different configurations
-- [ ] Add production vs development mode toggle
+## Phase 8: Power Optimization
+
+- [ ] Disable serial communication in production mode (via #define DEBUG in parameters)
+- [ ] Implement power-saving between button presses
+- [ ] Implement sleep mode when idle
+
+## Phase 9: EPUB Processing Script
+
+- [ ] Create nodejs script to extract raw text from EPUB
+- [ ] Implement basic text cleaning
+- [ ] encode french/spanish accents
+- [ ] Test with sample EPUB files
+
 
 ## Technical Notes
 
