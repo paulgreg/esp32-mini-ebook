@@ -211,6 +211,18 @@ bool saveReadingPosition(const char* bookFilename, uint32_t position)
 bool loadReadingPosition(const char* bookFilename, uint32_t* position)
 ```
 
+### Text Layout Engine (NEW)
+```cpp
+// Layout a single line with word wrapping
+uint32_t layoutSingleLine(const char* content, uint32_t startPos, uint32_t maxWidth, TextLine* lineOut)
+
+// Layout complete page with exact character tracking
+PageLayout layoutPage(const char* content, uint32_t startPos, uint32_t contentLength, uint32_t maxWidth, uint32_t maxLines)
+
+// Calculate page breaks using layout engine
+uint32_t calculateVisualPageBreak(const char* content, uint32_t startPos, uint32_t totalLength)
+```
+
 ### Future Enhancements
 ```cpp
 // Delete book
@@ -304,6 +316,7 @@ const char* createHexEscapedString(const char* input) {
 
 ## Implementation Checklist
 
+### Storage System
 - [x] Implement direct filesystem upload support (LittleFS plugin)
 - [x] Create sample book files (mobydick.txt)
 - [x] Test current storage functions (working)
@@ -314,3 +327,22 @@ const char* createHexEscapedString(const char* input) {
 - [ ] Add security measures
 - [ ] Test with various book sizes
 - [ ] Optimize storage performance
+
+### Text Layout Engine (COMPLETED)
+- [x] **Implement word-by-word tokenization**
+- [x] **Create line building algorithm** with exact width measurement
+- [x] **Add paragraph detection** for double newlines
+- [x] **Integrate with pagination system**
+- [x] **Fix missing words issue** between page transitions
+- [x] **Test with various content types** (short/long words, mixed punctuation)
+- [x] **Optimize performance** for minimal memory usage
+
+### Display Refresh Optimization (COMPLETED)
+- [x] **Implement partial refresh mode** - header/footer only
+- [x] **Add bulk refresh threshold** - automatic full refresh every N pages
+- [x] **Add runtime control functions** - setRefreshMode, forceFullRefresh
+- [x] **Add debug output** - serial monitoring for refresh mode
+- [x] **Integrate with layout engine** - seamless pagination
+- [x] **Test partial refresh** - verify 200-500ms performance
+- [x] **Test bulk refresh** - verify artifact prevention
+- [x] **Add documentation** - complete refresh system docs

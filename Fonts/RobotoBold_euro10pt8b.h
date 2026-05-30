@@ -1,3 +1,9 @@
+#ifndef ROBOTO_BOLD_10PT_8B_H
+#define ROBOTO_BOLD_10PT_8B_H
+
+#include <cstdint>
+#include <Adafruit_GFX.h>
+
 const uint8_t Roboto_Bold10pt8bBitmaps[] PROGMEM = {
   0x00, 0xFF, 0xFF, 0xFB, 0x6C, 0x3F, 0xC0, 0xDE, 0xE7, 0x29, 0x48, 0x19,
   0x86, 0x61, 0x90, 0x64, 0xFF, 0xFF, 0xF3, 0x30, 0xCC, 0xFF, 0xFF, 0xF2,
@@ -519,6 +525,8 @@ const GFXglyph Roboto_Bold10pt8bGlyphs[] PROGMEM = {
 const GFXfont Roboto_Bold10pt8b PROGMEM = {
   (uint8_t  *)Roboto_Bold10pt8bBitmaps,
   (GFXglyph *)Roboto_Bold10pt8bGlyphs,
-  0x20, 0xFF, 23 };
+   0x20, 0xFF, 23 };
 
 // Approx. 5047 bytes
+
+#endif // ROBOTO_BOLD_10PT_8B_H

@@ -51,6 +51,12 @@ Accented characters must be encoded as hex escapes:
 - [X] Add page navigation logic
 - [X] handle line height spacing
 - [X] display % of progression instead of page x/z
+- [X] **Implement true layout engine** - word-by-word processing with exact character tracking
+- [X] **Fix pagination issues** - eliminate missing words between pages
+- [X] **Add paragraph handling** - preserve double newlines as paragraph breaks
+- [X] **Implement display refresh optimization** - partial/full refresh strategy
+- [X] **Add bulk refresh** - automatic full refresh every N pages
+- [X] **Add runtime control** - setRefreshMode, forceFullRefresh functions
 
 ## Phase 3: Storage System
 - [x] Design flash storage structure (LittleFS + Preferences)
@@ -61,9 +67,9 @@ Accented characters must be encoded as hex escapes:
 
 ## Phase 4: display book content
 
-- [ ] Display first page of the book instead of demo text
-- [ ] wait a few seconds, then display next page and loop again
-- [ ] update progression %
+- [X] Display first page of the book instead of demo text
+- [X] wait a few seconds, then display next page and loop again
+- [X] update progression %
 
 ## Phase 5: Button Integration
 
@@ -93,9 +99,9 @@ Accented characters must be encoded as hex escapes:
 ## Phase 9: EPUB Processing Script
 
 - [ ] Create nodejs script to extract raw text from EPUB
-- [ ] Implement basic text cleaning
-- [ ] encode french/spanish accents
-- [ ] Test with sample EPUB files
+- [ ] Consolidate multiple line breaks into single ones (for better display)
+- [ ] Implement basic text cleaning, for example, replace chars like "—" by ASCII char like "-"
+- [ ] encode french/spanish accents, for exemple, convert `é` to `\xE9`
 
 
 ## Technical Notes

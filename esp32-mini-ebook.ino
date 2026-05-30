@@ -8,14 +8,19 @@ GxEPD2_3C<GxEPD2_270c, GxEPD2_270c::HEIGHT> display(GxEPD2_270c(/*CS=*/ 15, /*DC
 // Screen used
 #include "bitmaps/Bitmaps3c176x264.h" // 2.7"  b/w/r
 
-#include "parameters.h"
+#include "params.h"
 #include "display.h"
 #include "storage.h"
+#include "pagination.h"
+#include "book_display.h"
+#include <cstring> // For strstr, strchr, etc.
+#include <algorithm> // For min function
 
 const uint64_t SECOND = 1000;
 const uint64_t MINUTE = 60 * SECOND;
 const uint64_t HOUR = 60 * MINUTE;
 const uint64_t MICRO_SEC_TO_MILLI_SEC_FACTOR = 1000;
+// Page turn delay now defined in params.h as PAGE_TURN_DELAY_MS
 
 // Storage test function
 void testStorageSystem() {
@@ -123,10 +128,10 @@ void setup() {
 }
 
 void loop() {
-  // Test storage functionality
-  testStorageSystem();
+  // Display book content with automatic page turning
+  displayBookContent();
   
-  displayTestPage();
+  // This should never be reached due to infinite loop in displayBookContent()
   sleep(HOUR);
 }
 
