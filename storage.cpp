@@ -2,6 +2,7 @@
 // Uses LittleFS for book content and Preferences for metadata
 
 #include "storage.h"
+#include <cstring> // For memset
 
 // Storage system state
 bool storageInitialized = false;
@@ -175,8 +176,9 @@ bool readBookContent(const char* bookFilename, char* buffer, size_t bufferSize, 
     }
 
     Serial.print("DEBUG: Successfully opened file, reading content...");
+    // Zero the entire buffer first to ensure proper null termination
+    memset(buffer, 0, bufferSize);
     *bytesRead = file.readBytes(buffer, bufferSize - 1);
-    buffer[*bytesRead] = '\0';
     file.close();
 
     Serial.print("DEBUG: Read ");

@@ -186,7 +186,9 @@ function extractEpubContent(epubPath) {
 }
 
 function processTxtFile(filePath) {
-  const content = fs.readFileSync(filePath, "utf-8");
+  let content = fs.readFileSync(filePath, "utf-8");
+  // Normalize line endings to Unix format (\n)
+  content = content.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
   return {
     text: cleanText(content),
     metadata: { title: "Unknown Title", author: "Unknown Author" },

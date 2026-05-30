@@ -2,38 +2,133 @@
 #include "book_display.h"
 #include "params.h"
 #include <cctype> // For isupper function
+#include <cstring> // For strlen, strncmp, strchr
 
 // Extract book title from content metadata
-const char* extractBookTitle(const char* content) {
-  static char title[64];
-  title[0] = '\0';
-  
-  // Look for "Title: " line
-  const char* titleLine = strstr(content, "Title: ");
-  if (titleLine) {
-    titleLine += 7; // Skip "Title: "
-    const char* end = strchr(titleLine, '\n');
-    if (end) {
-      size_t length = std::min(static_cast<size_t>(end - titleLine), sizeof(title) - 1);
-      strncpy(title, titleLine, length);
-      title[length] = '\0';
-      
-      // Remove any trailing semicolon or extra info
-      char* semicolon = strchr(title, ';');
-      if (semicolon) {
-        *semicolon = '\0';
-      }
-      
-      // Trim whitespace
-      while (length > 0 && (title[length - 1] == ' ' || title[length - 1] == '\t' || title[length - 1] == '\r')) {
-        title[length - 1] = '\0';
-        length--;
-      }
-    }
-  }
-  
-  return title[0] != '\0' ? title : "Unknown Book";
-}
+ const char* extractBookTitle(const char* content, uint32_t contentLen) {
+   static char title[64];
+   title[0] = '\0';
+   
+   Serial.println("DEBUG extractBookTitle: START");
+   Serial.print("DEBUG contentLen: ");
+   Serial.println(contentLen);
+   
+   // Check first 2 lines for metadata (TITLE= or AUTHOR= format)
+   const char* ptr = content;
+   
+   // Get first line (just the full line including newline, then we'll parse)
+   const char* firstLineEnd = strchr(ptr, '\n');
+   const char* firstLine = ptr;
+   
+   // Get second line
+   const char* secondLine = NULL;
+   if (firstLineEnd) {
+     ptr = firstLineEnd + 1;
+     secondLine = ptr;
+   }
+   
+   // Parse first line for TITLE=
+   if (strlen(firstLine) >= 7 && strncmp(firstLine, "TITLE=", 6) == 0) {
+     Serial.println("DEBUG: Found TITLE= in first line");
+     const char* titleStart = firstLine + 6;
+     const char* titleEnd = strchr(titleStart, '\n');
+     if (!titleEnd && strchr(titleStart, ';')) titleEnd = strchr(titleStart, ';');
+     
+     Serial.print("DEBUG titleStart: '");
+     Serial.println(titleStart);
+     Serial.print("DEBUG titleEnd: ");
+     Serial.println(titleEnd);
+     
+     if (titleEnd) {
+       size_t length = static_cast<size_t>(titleEnd - titleStart);
+       size_t maxLen = sizeof(title) - 1;
+       length = std::min(length, maxLen);
+       
+       strncpy(title, titleStart, length);
+       title[length] = '\0';
+       
+       Serial.print("DEBUG after strncpy: '");
+       Serial.println(title);
+       
+       // Trim trailing whitespace
+       while (length > 0 && (title[length - 1] == ' ' || title[length - 1] == '\t' || title[length - 1] == '\r')) {
+         title[length - 1] = '\0';
+         length--;
+       }
+       
+       Serial.print("DEBUG after trim: '");
+       Serial.println(title);
+       
+       if (title[0] != '\0') {
+         Serial.println("DEBUG extractBookTitle: Returning title");
+         return title;
+       }
+     }
+   }
+   
+   // Parse second line for TITLE= or AUTHOR=
+   if (secondLine) {
+     if (strlen(secondLine) >= 7 && strncmp(secondLine, "TITLE=", 6) == 0) {
+       Serial.println("DEBUG: Found TITLE= in second line");
+       const char* titleStart = secondLine + 6;
+       const char* titleEnd = strchr(titleStart, '\n');
+       if (!titleEnd && strchr(titleStart, ';')) titleEnd = strchr(titleStart, ';');
+       
+       if (titleEnd) {
+         size_t length = static_cast<size_t>(titleEnd - titleStart);
+         size_t maxLen = sizeof(title) - 1;
+         length = std::min(length, maxLen);
+         
+         strncpy(title, titleStart, length);
+         title[length] = '\0';
+         
+         // Trim trailing whitespace
+         while (length > 0 && (title[length - 1] == ' ' || title[length - 1] == '\t' || title[length - 1] == '\r')) {
+           title[length - 1] = '\0';
+           length--;
+         }
+         
+         if (title[0] != '\0') {
+           Serial.println("DEBUG extractBookTitle: Returning title from second line");
+           return title;
+         }
+       }
+     }
+     else if (strlen(secondLine) >= 8 && strncmp(secondLine, "AUTHOR=", 7) == 0) {
+       // If second line is AUTHOR, check first line for TITLE
+       Serial.println("DEBUG: Found AUTHOR= in second line");
+       if (strlen(firstLine) >= 7 && strncmp(firstLine, "TITLE=", 6) == 0) {
+         Serial.println("DEBUG: Checking first line for TITLE=");
+         const char* titleStart = firstLine + 6;
+         const char* titleEnd = strchr(titleStart, '\n');
+         if (!titleEnd && strchr(titleStart, ';')) titleEnd = strchr(titleStart, ';');
+         
+         if (titleEnd) {
+           size_t length = static_cast<size_t>(titleEnd - titleStart);
+           size_t maxLen = sizeof(title) - 1;
+           length = std::min(length, maxLen);
+           
+           strncpy(title, titleStart, length);
+           title[length] = '\0';
+           
+           // Trim trailing whitespace
+           while (length > 0 && (title[length - 1] == ' ' || title[length - 1] == '\t' || title[length - 1] == '\r')) {
+             title[length - 1] = '\0';
+             length--;
+           }
+           
+           if (title[0] != '\0') {
+             Serial.println("DEBUG extractBookTitle: Returning title from first line");
+             return title;
+           }
+         }
+       }
+     }
+   }
+   
+   Serial.println("DEBUG extractBookTitle: Returning Unknown Book");
+   return "Unknown Book";
+ }
 
 // Display a single page of book content
 // Returns the actual end position after word boundary adjustment
@@ -51,10 +146,10 @@ uint32_t displayBookPage(const char* bookTitle, const char* content, uint32_t st
       actualPageLength = actualEnd - startPosition;
   }
   
-  // Extract page content
-  const char* pageContent = content + startPosition;
-  
-  // Create a temporary buffer for the page content (use heap allocation)
+ // Extract page content
+   const char* pageContent = content + startPosition;
+   
+ // Create a temporary buffer for the page content (use heap allocation)
   char* pageBuffer = new char[actualPageLength + 1];
   strncpy(pageBuffer, pageContent, actualPageLength);
   pageBuffer[actualPageLength] = '\0';
@@ -226,18 +321,37 @@ void displayBookContent() {
   }
 
   bookContent[bytesRead] = '\0';
-  Serial.print("Read ");
-  Serial.print(bytesRead);
-  Serial.println(" bytes of book content");
+   Serial.print("Read ");
+   Serial.print(bytesRead);
+   Serial.println(" bytes of book content");
 
-  // Extract book title
-  const char* bookTitle = extractBookTitle(bookContent);
-  Serial.print("Extracted book title: ");
-  Serial.println(bookTitle);
+   // Extract book title
+   const char* bookTitle = extractBookTitle(bookContent, bytesRead);
+   Serial.print("Extracted book title: ");
+   Serial.println(bookTitle);
 
-  // Set up pagination
-   const uint32_t CHARACTER_PAGE_LENGTH = VISUAL_PAGE_CHARACTER_LIMIT; // ~245 chars
-   uint32_t currentPosition = 0;
+   // Set up pagination - skip first 2 lines (metadata)
+    const uint32_t CHARACTER_PAGE_LENGTH = VISUAL_PAGE_CHARACTER_LIMIT; // ~245 chars
+    uint32_t currentPosition = 0;
+    
+    // Calculate offset to skip first 2 lines (metadata)
+    Serial.println("DEBUG: Calculating currentPosition");
+    Serial.print("DEBUG: bookContent pointer: ");
+    Serial.println((uint32_t)bookContent);
+    
+    const char* separator = strstr(bookContent, "---");
+    Serial.print("DEBUG: separator pointer: ");
+    Serial.println((uint32_t)separator);
+    
+    if (separator) {
+         // Skip past ---\n as well (4 chars)
+         currentPosition = (uint32_t)(separator - bookContent) + 4;
+         Serial.print("DEBUG: SKIPPED METADATA: Starting at position ");
+         Serial.println(currentPosition);
+     } else {
+         // Fallback: skip ~40 chars if no separator found
+         currentPosition = 40;
+     }
    int pageNumber = 0;
 
    // Initialize page counter for refresh mode

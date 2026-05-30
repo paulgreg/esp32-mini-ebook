@@ -54,7 +54,7 @@ All non-ASCII characters must be hex-escaped:
 6. Files will be available in the root directory on the device
 
 **Simplified Approach**: Books are now stored in root directory for easier access
-**Verified Working**: Tested with mobydick.txt sample book
+**Verified Working**: Tested with mobydick.txt sample book using NO OTA / 1MB App / 3MB SPIFFS (littlefs) partition
 
 **Pros**:
 - Simple for development

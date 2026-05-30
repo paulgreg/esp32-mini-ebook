@@ -77,7 +77,8 @@ Accented characters must be encoded as hex escapes:
 - [X] nodejs script should also accepts txt files
 - [X] remove line break in sentence.
 - [X] Implement basic text cleaning, for example, replace chars like "—" by ASCII char like "-"
-- [X] encode french/spanish accents, for exemple, convert `é` to `\xE9`
+- [X] encode french/spanish accents, for exemple, convert `é` to `\xE9`A
+
 
 ## Phase 6: Button Integration
 
@@ -94,17 +95,24 @@ Accented characters must be encoded as hex escapes:
 - [ ] Create book metadata structure (title+author string)
 - [ ] Test menu navigation
 
-## Phase 8: Power Optimization
+## Phase 8: Fast refresh
 
+- [ ] try fast refresh on partial updates (search for GxEPD2 and waveshare 2.7" screen)
+
+## Phase 9: Power Optimization
+
+- [ ] remove useless debug message to only usefull ones
 - [ ] Disable serial communication in production mode (via #define DEBUG in parameters)
-- [ ] Implement power-saving between button presses
-- [ ] Implement sleep mode when idle
+- [ ] Implement power-saving between button presses (possible ?)
+- [ ] Implement sleep mode when idle (possible ?)
+- [ ] see if we can optimize render, maybe by computing what can be done in conversion script ?
 
-## Phase 9: Final Touches
+## Phase 10: Final Touches
 
-- [ ] Code review and cleanup
+- [ ] check for dead code or sample data
+- [ ] Code review
+- [ ] limit docs : only README.md and technical design in docs.
 - [ ] Documentation
-
 
 
 ## Technical Notes
