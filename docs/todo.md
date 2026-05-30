@@ -71,14 +71,22 @@ Accented characters must be encoded as hex escapes:
 - [X] wait a few seconds, then display next page and loop again
 - [X] update progression %
 
-## Phase 5: Button Integration
+## Phase 5: EPUB Processing Script
+
+- [X] Create nodejs script to extract raw text from EPUB
+- [X] nodejs script should also accepts txt files
+- [X] remove line break in sentence.
+- [X] Implement basic text cleaning, for example, replace chars like "—" by ASCII char like "-"
+- [X] encode french/spanish accents, for exemple, convert `é` to `\xE9`
+
+## Phase 6: Button Integration
 
 - [ ] Select GPIO pins for buttons (suggest: GPIO 23, 22, 21)
 - [ ] Implement button debouncing
 - [ ] Add button event handling
 - [ ] Test button functionality with display updates
 
-## Phase 6: Book Selection Menu
+## Phase 7: Book Selection Menu
 
 - [ ] Design simple text-based menu
 - [ ] Implement arrow navigation
@@ -86,22 +94,17 @@ Accented characters must be encoded as hex escapes:
 - [ ] Create book metadata structure (title+author string)
 - [ ] Test menu navigation
 
-## Phase 7: Final Touches
-
-- [ ] Documentation
-
 ## Phase 8: Power Optimization
 
 - [ ] Disable serial communication in production mode (via #define DEBUG in parameters)
 - [ ] Implement power-saving between button presses
 - [ ] Implement sleep mode when idle
 
-## Phase 9: EPUB Processing Script
+## Phase 9: Final Touches
 
-- [ ] Create nodejs script to extract raw text from EPUB
-- [ ] Consolidate multiple line breaks into single ones (for better display)
-- [ ] Implement basic text cleaning, for example, replace chars like "—" by ASCII char like "-"
-- [ ] encode french/spanish accents, for exemple, convert `é` to `\xE9`
+- [ ] Code review and cleanup
+- [ ] Documentation
+
 
 
 ## Technical Notes
