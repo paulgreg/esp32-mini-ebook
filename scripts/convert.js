@@ -10,28 +10,20 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function escapeAccents(text) {
   let result = "";
-  let i = 0;
-  while (i < text.length) {
-    const char = text[i];
+  for (const char of text) {
     const code = char.codePointAt(0);
 
-    if (code > 127) {
-      let hex = "";
-      let j = 0;
-      while (j < 3 && i + j < text.length) {
-        const byte = text.codePointAt(i + j);
-        if (byte >= 0 && byte <= 255) {
-          hex += String.raw`\x` + byte.toString(16).padStart(2, "0").toUpperCase();
-        }
-        j++;
-      }
-      result += hex;
-      i += 1;
-    } else {
+    if (code <= 127) {
       result += char;
-      i++;
+    } else if (code <= 255) {
+      // Keep Latin-1 characters as single-byte code points for Arduino rendering.
+      result += String.fromCharCode(code);
+    } else {
+      // Drop characters outside Latin-1.
+      continue;
     }
   }
+
   return result;
 }
 
@@ -54,12 +46,16 @@ function normalizePunctuation(text) {
     .replaceAll("—", "-")
     .replaceAll("–", "-")
     .replaceAll("„", '"')
+    .replaceAll("“", '"')
     .replaceAll("”", '"')
+    .replaceAll("‘", "'")
+    .replaceAll("’", "'")
+    .replaceAll("´", "'")
     .replaceAll("‹", "<")
     .replaceAll("›", ">")
-    .replaceAll("…", "...")
-    .replaceAll("¿", "?")
-    .replaceAll("¡", "!");
+    .replaceAll("…", "...");
+  //.replaceAll("¿", "?")
+  //.replaceAll("¡", "!");
 }
 
 function extractTextFromHtml(html) {
@@ -79,7 +75,7 @@ function extractTextFromHtml(html) {
       const tagName = $(el).prop("tagName");
       const isHeading = tagName && /^h[1-6]$/.test(tagName);
       const isBlock = tagName && /^(div|p|h[1-6]|li)$/.test(tagName);
-      
+
       if (isHeading || isBlock) {
         texts.push("\n\n" + text.trim());
       } else {
@@ -108,6 +104,10 @@ function cleanText(text) {
   return escapeAccents(text.trim());
 }
 
+function cleanMetadataField(text) {
+  return escapeAccents(normalizePunctuation(text)).trim();
+}
+
 function extractEpubMetadata(opfContent) {
   // Get the LAST dc:title (some EPUBs have multiple, last one is the real title)
   const titleMatches = opfContent.matchAll(/<dc:title[^>]*>(.*?)<\/dc:title>/gi);
@@ -120,8 +120,8 @@ function extractEpubMetadata(opfContent) {
   const author = authorMatch ? authorMatch[1].trim() : "Unknown Author";
 
   return {
-    title,
-    author,
+    title: cleanMetadataField(title),
+    author: cleanMetadataField(author),
   };
 }
 
@@ -207,7 +207,7 @@ async function main() {
     console.error("");
     console.error("Converts EPUB or TXT files to e-reader format.");
     console.error("");
-    console.error(String.raw`Accent characters are converted to hex escapes (é -> \xE9).`);
+    console.error("Accent characters are converted to Latin-1 bytes for Arduino display.");
     console.error("Line breaks within sentences are removed, but paragraphs are preserved.");
     process.exit(1);
   }
@@ -241,7 +241,7 @@ async function main() {
     }
 
     const output = createOutputContent(result.metadata, result.text);
-    fs.writeFileSync(outputPath, output, "utf-8");
+    fs.writeFileSync(outputPath, output, "latin1");
 
     console.log(`Converted: ${inputPath}`);
     console.log(`Output: ${outputPath}`);

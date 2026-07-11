@@ -3,10 +3,7 @@
 #include "display.h"
 #include "params.h"
 
-// Global refresh mode variables
-int g_refreshMode = DEFAULT_REFRESH_MODE;
-int g_pageCounter = 0;
-int g_bulkRefreshThreshold = BULK_REFRESH_THRESHOLD;
+// Global display state
 bool g_firstDisplay = true;  // Flag for first page after boot (defined in display.cpp)
 
 // Draw UI text with right alignment
@@ -209,27 +206,8 @@ void clearDisplay() {
     } while (display.nextPage());
 }
 
-// Refresh control functions
-void setRefreshMode(int mode) {
-    g_refreshMode = mode;
-    Serial.print("REFRESH MODE SET: ");
-    Serial.println(mode == REFRESH_PARTIAL_WINDOW ? "PARTIAL" : "FULL");
-}
-
-void forceFullRefresh() {
-    g_refreshMode = REFRESH_FULL_WINDOW;
-    g_pageCounter = 0;
-    Serial.println("FORCE FULL REFRESH");
-}
-
-int getPageCounter() {
-    return g_pageCounter;
-}
-
-// Initialize display for boot - force full refresh on first display
+// Initialize display for boot
 void initDisplayForBoot() {
-    g_refreshMode = DEFAULT_REFRESH_MODE;  // Start with partial mode
-    g_pageCounter = 0;
-    g_firstDisplay = true;  // Force full refresh on first page
-    Serial.println("INITIALIZE DISPLAY FOR BOOT - FULL REFRESH ON FIRST PAGE");
+    g_firstDisplay = true;
+    Serial.println("INITIALIZE DISPLAY FOR BOOT");
 }

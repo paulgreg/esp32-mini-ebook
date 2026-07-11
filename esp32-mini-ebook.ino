@@ -13,14 +13,9 @@ GxEPD2_3C<GxEPD2_270c, GxEPD2_270c::HEIGHT> display(GxEPD2_270c(/*CS=*/ 15, /*DC
 #include "storage.h"
 #include "pagination.h"
 #include "book_display.h"
+#include "driver/gpio.h"
 #include <cstring> // For strstr, strchr, etc.
 #include <algorithm> // For min function
-
-const uint64_t SECOND = 1000;
-const uint64_t MINUTE = 60 * SECOND;
-const uint64_t HOUR = 60 * MINUTE;
-const uint64_t MICRO_SEC_TO_MILLI_SEC_FACTOR = 1000;
-// Page turn delay now defined in params.h as PAGE_TURN_DELAY_MS
 
 // Storage test function
 void testStorageSystem() {
@@ -117,6 +112,11 @@ void setup() {
     delay(2000);
   }
   
+  // Initialize buttons
+  pinMode(BUTTON_NEXT_PIN, INPUT_PULLUP);
+  pinMode(BUTTON_PREV_PIN, INPUT_PULLUP);
+  pinMode(BUTTON_MENU_PIN, INPUT_PULLUP);
+
   display.init(115200);
   // *** special handling for Waveshare ESP32 Driver board *** //
   SPI.end(); // release standard SPI pins, e.g. SCK(18), MISO(19), MOSI(23), SS(5)
@@ -128,10 +128,30 @@ void setup() {
 }
 
 void loop() {
-  // Display book content with automatic page turning
-  displayBookContent();
-  
-  // This should never be reached due to infinite loop in displayBookContent()
-  sleep(HOUR);
+  if (gpio_get_level(BUTTON_PREV_PIN) == 0) {
+    delay(BUTTON_DEBOUNCE_DELAY_MS);
+    if (gpio_get_level(BUTTON_PREV_PIN) == 0) {
+      Serial.println("prev page pressed");
+      prevPage();
+      displayBookContent();
+    }
+  }
+
+  if (gpio_get_level(BUTTON_NEXT_PIN) == 0) {
+    delay(BUTTON_DEBOUNCE_DELAY_MS);
+    if (gpio_get_level(BUTTON_NEXT_PIN) == 0) {
+      Serial.println("next page pressed");
+      nextPage();
+      displayBookContent();
+    }
+  }
+
+  if (gpio_get_level(BUTTON_MENU_PIN) == 0) {
+    delay(BUTTON_DEBOUNCE_DELAY_MS);
+    if (gpio_get_level(BUTTON_MENU_PIN) == 0) {
+      Serial.println("menu button pressed");
+    }
+  }
+  delay(10); // Small delay to reduce CPU usage
 }
 

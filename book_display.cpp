@@ -1,6 +1,7 @@
 // Book display functions implementation
 #include "book_display.h"
 #include "params.h"
+#include "display.h"
 #include <cctype> // For isupper function
 #include <cstring> // For strlen, strncmp, strchr
 
@@ -186,34 +187,19 @@ uint32_t displayBookPage(const char* bookTitle, const char* content, uint32_t st
   }
   Serial.println("...'\n");
  
-  // Check refresh mode
-  int mode = g_refreshMode;
-  bool forceFull = (mode == REFRESH_FULL_WINDOW || g_pageCounter >= g_bulkRefreshThreshold || g_firstDisplay);
+  // Always use full refresh
+  Serial.println("REFRESH MODE: FULL");
+  Serial.println("  Setting full window");
+  display.setFullWindow();
   
-  Serial.print("REFRESH MODE: ");
-  Serial.println(forceFull ? "FULL" : "PARTIAL");
-  
-  // Set window mode based on refresh mode
-  if (forceFull) {
-    Serial.println("  Setting full window");
-    display.setFullWindow();
-    
-    // If this is the first page, switch back to partial mode after this page
-    if (g_firstDisplay) {
-        Serial.println("  FIRST PAGE DONE - Switching to PARTIAL mode");
-        g_firstDisplay = false;
-        g_refreshMode = REFRESH_PARTIAL_WINDOW;
-    }
-  } else {
-    Serial.print("  Setting partial window: ");
-    Serial.print(display.width());
-    Serial.print("x");
-    Serial.print(PARTIAL_REFRESH_HEIGHT);
-    Serial.println(" (main text + footer, excluding header)");
-    // Partial refresh: main text area (y=HEADER_HEIGHT to bottom) + footer area
-    // Excludes header (y=0 to y=HEADER_HEIGHT) since title is same for all pages
-    display.setPartialWindow(0, /*HEADER_HEIGHT*/ 30, display.width(), PARTIAL_REFRESH_HEIGHT);
+  extern bool g_firstDisplay;
+  // Reset first display flag after first page
+  if (g_firstDisplay) {
+      g_firstDisplay = false;
   }
+  
+  // Draw separator line (always needed for full refresh)
+  display.drawFastHLine(10, 20, display.width() - 20, GxEPD_BLACK);
   
   display.firstPage();
   do
@@ -223,10 +209,7 @@ uint32_t displayBookPage(const char* bookTitle, const char* content, uint32_t st
     // Always draw header (same for all pages)
     drawPageHeader(bookTitle);
   
-    // Separator line (only needed for full refresh)
-    if (forceFull) {
-        display.drawFastHLine(10, 20, display.width() - 20, GxEPD_BLACK);
-    }
+    // Separator line (always drawn for full refresh)
   
     // Draw the page content - always draw text (it's in the partial window)
     Serial.println("  Drawing text content");
@@ -240,14 +223,6 @@ uint32_t displayBookPage(const char* bookTitle, const char* content, uint32_t st
   
   } while (display.nextPage());
   
-  // Increment page counter
-  g_pageCounter++;
-  
-  // Reset counter after bulk refresh threshold to allow cycling
-  if (g_pageCounter >= g_bulkRefreshThreshold) {
-    g_pageCounter = 0;
-  }
-  
   // Clean up heap allocation
   delete[] pageBuffer;
   
@@ -260,7 +235,74 @@ int calculateProgressionPercentage(uint32_t currentPosition, uint32_t totalLengt
   return static_cast<int>((currentPosition * 100) / totalLength);
 }
 
-// Main book display loop with automatic page turning
+// Global variables for book state
+static char* g_bookContent = nullptr;
+static uint32_t g_bytesRead = 0;
+static uint32_t g_currentPosition = 0;
+static const char* g_bookTitle = nullptr;
+static const char* g_bookFilename = nullptr;
+
+// Navigate to next page
+void nextPage() {
+  if (!g_bookContent || g_currentPosition >= g_bytesRead) return;
+
+  // Full refresh is now always used
+  
+  uint32_t nextPosition = displayBookPage(g_bookTitle, g_bookContent, g_currentPosition, VISUAL_PAGE_CHARACTER_LIMIT, g_bytesRead);
+  
+  // Save position before updating
+  saveReadingPosition(g_bookFilename, nextPosition);
+  
+  g_currentPosition = nextPosition;
+  
+  // Wrap around to beginning if we reach the end
+  if (g_currentPosition >= g_bytesRead) {
+    g_currentPosition = 0;
+  }
+}
+
+// Navigate to previous page
+void prevPage() {
+  if (!g_bookContent || g_currentPosition == 0) return;
+
+  // Full refresh is now always used
+  
+  // Find the start of the previous page
+  uint32_t prevPosition = 0;
+  uint32_t testPosition = 0;
+  
+  // Simple approach: go back 2 pages worth of characters
+  uint32_t backAmount = VISUAL_PAGE_CHARACTER_LIMIT * 2;
+  if (g_currentPosition > backAmount) {
+    testPosition = g_currentPosition - backAmount;
+  }
+  
+  // Use layout engine to find a proper page break
+  PageLayout layout = layoutPage(g_bookContent, testPosition, g_bytesRead, CONTENT_AREA_WIDTH, MAX_LINES_PER_PAGE);
+  prevPosition = layout.contentStart;
+  
+  // Ensure we don't go before metadata
+  uint32_t metadataEnd = 0;
+  const char* separator = strstr(g_bookContent, "---");
+  if (separator) {
+    metadataEnd = (uint32_t)(separator - g_bookContent) + 4;
+  } else {
+    metadataEnd = 40;
+  }
+  
+  if (prevPosition < metadataEnd) {
+    prevPosition = metadataEnd;
+  }
+  
+  uint32_t displayPosition = displayBookPage(g_bookTitle, g_bookContent, prevPosition, VISUAL_PAGE_CHARACTER_LIMIT, g_bytesRead);
+  
+  // Save position before updating
+  saveReadingPosition(g_bookFilename, displayPosition);
+  
+  g_currentPosition = displayPosition;
+}
+
+// Main book display loop with button-controlled page turning
 void displayBookContent() {
   if (!isStorageAvailable()) {
     Serial.println("Storage not available, displaying test page");
@@ -279,13 +321,12 @@ void displayBookContent() {
   }
 
   // Use the first book
-  const char* bookFilename = books[0].filename;
+  g_bookFilename = books[0].filename;
   Serial.print("Displaying book: ");
-  Serial.println(bookFilename);
+  Serial.println(g_bookFilename);
 
   // Read the entire book content
-  // First, get the file size to allocate appropriate buffer
-  File file = LittleFS.open(bookFilename, "r");
+  File file = LittleFS.open(g_bookFilename, "r");
   if (!file) {
     Serial.println("Failed to open book file");
     displayTestPage();
@@ -300,157 +341,55 @@ void displayBookContent() {
   Serial.println(" bytes");
 
   // Allocate buffer for book content
-   const size_t MAX_BOOK_BUFFER = 16384; // 16KB buffer
-   char* bookContent = new char[MAX_BOOK_BUFFER + 1];
-   
-   if (!bookContent) {
-     Serial.println("Failed to allocate memory for book content");
-     displayTestPage();
-     return;
-   }
+  const size_t MAX_BOOK_BUFFER = 16384; // 16KB buffer
+  g_bookContent = new char[MAX_BOOK_BUFFER + 1];
+  
+  if (!g_bookContent) {
+    Serial.println("Failed to allocate memory for book content");
+    displayTestPage();
+    return;
+  }
   
   // Initialize display for boot - force full refresh on first page
   initDisplayForBoot();
 
-  uint32_t bytesRead;
-  if (!readBookContent(bookFilename, bookContent, MAX_BOOK_BUFFER, &bytesRead)) {
+  if (!readBookContent(g_bookFilename, g_bookContent, MAX_BOOK_BUFFER, &g_bytesRead)) {
     Serial.println("Failed to read book content");
-    delete[] bookContent;
+    delete[] g_bookContent;
+    g_bookContent = nullptr;
     displayTestPage();
     return;
   }
 
-  bookContent[bytesRead] = '\0';
-   Serial.print("Read ");
-   Serial.print(bytesRead);
-   Serial.println(" bytes of book content");
+  g_bookContent[g_bytesRead] = '\0';
+  Serial.print("Read ");
+  Serial.print(g_bytesRead);
+  Serial.println(" bytes of book content");
 
-   // Extract book title
-   const char* bookTitle = extractBookTitle(bookContent, bytesRead);
-   Serial.print("Extracted book title: ");
-   Serial.println(bookTitle);
+  // Extract book title
+  g_bookTitle = extractBookTitle(g_bookContent, g_bytesRead);
+  Serial.print("Extracted book title: ");
+  Serial.println(g_bookTitle);
 
-   // Set up pagination - skip first 2 lines (metadata)
-    const uint32_t CHARACTER_PAGE_LENGTH = VISUAL_PAGE_CHARACTER_LIMIT; // ~245 chars
-    uint32_t currentPosition = 0;
-    
-    // Calculate offset to skip first 2 lines (metadata)
-    Serial.println("DEBUG: Calculating currentPosition");
-    Serial.print("DEBUG: bookContent pointer: ");
-    Serial.println((uint32_t)bookContent);
-    
-    const char* separator = strstr(bookContent, "---");
-    Serial.print("DEBUG: separator pointer: ");
-    Serial.println((uint32_t)separator);
-    
-    if (separator) {
-         // Skip past ---\n as well (4 chars)
-         currentPosition = (uint32_t)(separator - bookContent) + 4;
-         Serial.print("DEBUG: SKIPPED METADATA: Starting at position ");
-         Serial.println(currentPosition);
-     } else {
-         // Fallback: skip ~40 chars if no separator found
-         currentPosition = 40;
-     }
-   int pageNumber = 0;
-
-   // Initialize page counter for refresh mode
-   g_pageCounter = 0;
-   Serial.print("INITIALIZE REFRESH MODE: ");
-   Serial.println(g_refreshMode == REFRESH_PARTIAL_WINDOW ? "PARTIAL" : "FULL");
-
-     // Main display loop
-     while (true) {
-       pageNumber++;
-       
-       Serial.print("=== PAGE ");
-       Serial.print(pageNumber);
-       Serial.print(" ===\n");
-       
-       // Use the layout engine to determine the exact page break
-       PageLayout layout = layoutPage(bookContent, currentPosition, bytesRead, CONTENT_AREA_WIDTH, MAX_LINES_PER_PAGE);
-       
-       uint32_t layoutEnd = layout.contentEnd;
-       
-       // Use smart pagination that respects content boundaries
-       uint32_t smartBreak = calculateSmartPageBreak(bookContent, currentPosition, bytesRead);
-      
-      // For pagination, use the layout engine result but ensure reasonable bounds
-      uint32_t actualEnd = layoutEnd;
-      
-      // Safety: ensure we always make progress (at least 1 character)
-      if (actualEnd <= currentPosition) {
-          actualEnd = currentPosition + 1;
-      }
-      
-      // Safety: don't go past end of content
-      if (actualEnd > bytesRead) {
-          actualEnd = bytesRead;
-      }
-      
-      // Safety: ensure reasonable page size
-      uint32_t minPageSize = VISUAL_PAGE_CHARACTER_LIMIT / 2; // At least half a page
-      uint32_t maxPageSize = VISUAL_PAGE_CHARACTER_LIMIT * 2; // At most double a page
-      
-      if (actualEnd - currentPosition < minPageSize && currentPosition + minPageSize < bytesRead) {
-          actualEnd = currentPosition + minPageSize;
-          Serial.print("PAGE SIZE ADJUSTMENT: Increased to minimum page size: ");
-          Serial.println(actualEnd);
-      } else if (actualEnd - currentPosition > maxPageSize) {
-          actualEnd = currentPosition + maxPageSize;
-          Serial.print("PAGE SIZE ADJUSTMENT: Decreased to maximum page size: ");
-          Serial.println(actualEnd);
-      }
-      
-      Serial.print("PAGE PLANNING: currentPos=");
-      Serial.print(currentPosition);
-      Serial.print(", layoutEnd=");
-      Serial.print(layoutEnd);
-      Serial.print(", smartBreak=");
-      Serial.print(smartBreak);
-      Serial.print(", actualEnd=");
-      Serial.println(actualEnd);
-      
-      // Show what content we're about to display
-      Serial.print("PAGE CONTENT PREVIEW: '");
-      for (uint32_t i = 0; i < std::min(actualEnd - currentPosition, 100UL); i++) {
-          char c = bookContent[currentPosition + i];
-          if (c == '\n') Serial.print("\\n");
-          else if (c == '\r') Serial.print("\\r");
-          else if (c == '\t') Serial.print("\\t");
-          else Serial.print(c);
-      }
-      Serial.println("...'\n");
-      
-      // Display current page
-      uint32_t nextPosition = displayBookPage(bookTitle, bookContent, currentPosition, CHARACTER_PAGE_LENGTH, bytesRead);
-      
-      Serial.print("PAGE RESULT: Started at ");
-      Serial.print(currentPosition);
-      Serial.print(", ended at ");
-      Serial.print(nextPosition);
-      Serial.print(", advanced by ");
-      Serial.print(nextPosition - currentPosition);
-      Serial.println(" characters");
-      
-      // Print debug info
-      Serial.print("PAGE COUNTER: ");
-      Serial.print(g_pageCounter);
-      Serial.print("/");
-      Serial.println(g_bulkRefreshThreshold);
-      
-      currentPosition = nextPosition;
-      
-      // Wait for page turn delay
-      unsigned int PAGE_TURN_DELAY_MS = 10;
-      sleep(PAGE_TURN_DELAY_MS);
-      
-      // Wrap around to beginning if we reach the end (though we're ignoring this for now)
-      if (currentPosition >= bytesRead) {
-          currentPosition = 0;
-      }
-    }
-
-  // Clean up
-  delete[] bookContent;
+  // Set up pagination - skip metadata
+  const char* separator = strstr(g_bookContent, "---");
+  if (separator) {
+    g_currentPosition = (uint32_t)(separator - g_bookContent) + 4;
+    Serial.print("DEBUG: SKIPPED METADATA: Starting at position ");
+    Serial.println(g_currentPosition);
+  } else {
+    g_currentPosition = 40;
+  }
+  
+  // Load saved position
+  uint32_t savedPosition = 0;
+  loadReadingPosition(g_bookFilename, &savedPosition);
+  if (savedPosition > g_currentPosition && savedPosition < g_bytesRead) {
+    g_currentPosition = savedPosition;
+    Serial.print("LOADED SAVED POSITION: ");
+    Serial.println(savedPosition);
+  }
+  
+  // Display first page
+  nextPage();
 }

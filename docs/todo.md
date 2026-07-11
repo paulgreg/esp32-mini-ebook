@@ -5,32 +5,19 @@ Build a simple ebook reader using ESP32 with Waveshare 2.7" 3-color e-ink displa
 
 ## Hardware Setup
 - ESP32 with Waveshare 2.7" 3-color e-ink display
-- 2-3 physical buttons (next, previous, ok) to be connected to GPIO pins
+- 3 physical buttons (next, previous, menu/ok) to be connected to GPIO pins
 - Adafruit power board with battery and power switch
 - Internal flash for storage
-
-## Phase 1: Basic Display Setup (Completed)
-- [x] Initialize display with existing GxEPD2 library
-- [x] Basic display test working
-- [x] Create simple text display function
-- [x] Test different font sizes
-- [x] Implement basic page structure with header, content, footer
-- [x] Simplify text display using character limiting instead of complex wrapping
-- [x] Optimize layout and spacing
-- [x] Extract header and footer functions for cleaner code
-- [x] Implement dynamic line height calculation based on font metrics
-- [x] Fix compilation errors in display.h
+- 
+### Display Specifications
+- Resolution: 264x176 pixels
+- Colors: Black, White, Red
+- Current library: GxEPD2_3C
 
 ## Current Font Configuration
 - **FONT_READING_9PT**: Roboto_Regular9pt8b - Primary reading font (smaller)
 - **FONT_READING_10PT**: Roboto_Regular10pt8b - Primary reading font (larger)
 - **FONT_UI**: Roboto_Bold10pt8b - UI elements and headers
-
-## Accent Character Handling
-- [x] Implemented hex-escaping for accented characters (\xNN format)
-- [x] Added helper function `createHexEscapedString()` for testing
-- [x] Updated test strings with proper hex-escaped accents
-- [x] Matches server-side conversion format
 
 ## Character Encoding Format
 Accented characters must be encoded as hex escapes:
@@ -44,6 +31,18 @@ Accented characters must be encoded as hex escapes:
 - `ñ` → `\xF1`
 - `¿` → `\xBF`
 - `¡` → `\xA1`
+
+## Phase 1: Basic Display Setup (Completed)
+- [x] Initialize display with existing GxEPD2 library
+- [x] Basic display test working
+- [x] Create simple text display function
+- [x] Test different font sizes
+- [x] Implement basic page structure with header, content, footer
+- [x] Simplify text display using character limiting instead of complex wrapping
+- [x] Optimize layout and spacing
+- [x] Extract header and footer functions for cleaner code
+- [x] Implement dynamic line height calculation based on font metrics
+- [x] Fix compilation errors in display.h
 
 ## Phase 2: Text Display and Pagination
 - [X] Create text rendering system
@@ -77,15 +76,14 @@ Accented characters must be encoded as hex escapes:
 - [X] nodejs script should also accepts txt files
 - [X] remove line break in sentence.
 - [X] Implement basic text cleaning, for example, replace chars like "—" by ASCII char like "-"
-- [X] encode french/spanish accents, for exemple, convert `é` to `\xE9`A
-
+- [] encode french/spanish accents, for exemple, convert `é` to `\xE9`A -> disabled for now
 
 ## Phase 6: Button Integration
 
-- [ ] Select GPIO pins for buttons (suggest: GPIO 23, 22, 21)
-- [ ] Implement button debouncing
-- [ ] Add button event handling
-- [ ] Test button functionality with display updates
+- [x] Select GPIO pins for buttons (suggest: GPIO 25, 26, 27)
+- [x] Implement button debouncing
+- [x] Add button event handling
+- [x] Test button functionality with display updates
 
 ## Phase 7: Book Selection Menu
 
@@ -116,11 +114,6 @@ Accented characters must be encoded as hex escapes:
 
 
 ## Technical Notes
-
-### Display Specifications
-- Resolution: 264x176 pixels
-- Colors: Black, White, Red
-- Current library: GxEPD2_3C
 
 ### Memory Constraints
 - Limit ROM usage for libraries

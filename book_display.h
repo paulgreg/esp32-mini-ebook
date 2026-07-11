@@ -18,7 +18,13 @@ int calculateProgressionPercentage(uint32_t currentPosition, uint32_t totalLengt
 // Returns the actual end position after word boundary adjustment
 uint32_t displayBookPage(const char* bookTitle, const char* content, uint32_t startPosition, uint32_t pageLength, uint32_t totalLength);
 
-// Main book display loop with automatic page turning
+// Navigate to next page
+void nextPage();
+
+// Navigate to previous page
+void prevPage();
+
+// Main book display loop with button-controlled page turning
 void displayBookContent();
 
 #endif

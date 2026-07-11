@@ -3,22 +3,58 @@
 ## Overview
 
 The ESP32 mini ebook reader now features a **true layout engine** that solves the "missing words" problem during page transitions by implementing proper word-by-word text layout and pagination.
+ 
+### Layout Engine Features
 
-## Problem Solved
+#### 1. Word-by-Word Processing
+- **Tokenization**: Splits text into words at spaces, tabs, and newlines
+- **Exact Measurement**: Measures each word's pixel width before placing it
+- **Line Building**: Accumulates words line-by-line until width limit is reached
 
-### Original Issues
-1. **Inconsistent Pagination**: Character-based calculations didn't match visual layout
-2. **Missing Words**: Words disappeared between pages due to position tracking errors
-3. **Race Conditions**: Multiple break calculations produced different results
-4. **No Word Tracking**: System didn't track exact word positions
+#### 2. Data Structures
+```cpp
+// Represents a single line of text
+struct TextLine {
+    uint32_t charStart;      // Starting character position
+    uint32_t charEnd;        // Ending character position (exclusive)
+    int width;               // Total width in pixels
+    bool isParagraphStart;   // True if starts a paragraph
+};
 
-### Solution
-The new layout engine implements **pixel-perfect pagination** with exact character tracking:
-- Processes text word-by-word
-- Measures each word's actual pixel width
-- Builds lines until width limit reached
-- Tracks exact character positions for every line
+// Represents a complete page layout
+struct PageLayout {
+    TextLine lines[MAX_LINES_PER_PAGE];
+    uint32_t lineCount;
+    uint32_t contentStart;
+    uint32_t contentEnd;
+    bool complete;            // True if not truncated
+};
+```
+
+#### 3. Key Functions
+- `findNextWordBoundary()`: Finds word separators (spaces, tabs, newlines)
+- `layoutSingleLine()`: Builds a single line with proper word wrapping
+- `layoutPage()`: Creates complete page layouts with exact character tracking
+- `calculateVisualPageBreak()`: Uses layout engine for accurate pagination
+
+### How It Solves the "Missing Words" Problem
+
+**Before**: Character-based pagination with inconsistent measurements
+- Calculated breaks without actual layout
+- Race conditions between different break calculations
+- No synchronization between displayed content and tracked positions
+
+**After**: Pixel-perfect layout engine with exact character tracking
+- Builds complete page layout before displaying
+- Tracks exact start/end positions for every line
 - Ensures displayed content matches tracked positions
+- Preserves paragraph structure (double newlines)
+
+### Performance Characteristics
+
+- **Memory Usage**: ~200 bytes per page layout (10 lines × 20 bytes)
+- **Processing Time**: ~5-10ms per page (depending on content complexity)
+- **Scalability**: Handles books of any size with consistent performance
 
 ## Architecture
 
@@ -272,165 +308,3 @@ uint32_t smartBreak = calculateSmartPageBreak(content,
 // Use the better break position
 uint32_t actualEnd = smartBreak;
 ```
-
-## Troubleshooting
-
-### Common Issues
-
-**Problem**: Words still missing between pages
-- **Solution**: Verify layout engine is being used consistently
-- **Check**: Ensure `displayBookPage()` calls `layoutPage()` first
-
-**Problem**: Performance too slow
-- **Solution**: Optimize word measurement caching
-- **Check**: Profile `getTextWidth()` calls
-
-**Problem**: Paragraphs not displaying correctly
-- **Solution**: Verify double newline handling
-- **Check**: Debug `isParagraphStart` flags in TextLine structures
-
-### Debugging Tips
-- Enable serial debug output in pagination.cpp
-- Check layout results with `Serial.print()` statements
-- Verify character positions match displayed content
-- Test with simple content first, then complex content
-
-## Conclusion
-
-The new layout engine provides a **robust solution** to the page display issues by implementing proper word-by-word layout with exact character tracking. This ensures that every word is accounted for during page transitions, eliminating the "missing words" problem while maintaining good performance and memory efficiency.
-
-## Display Refresh Optimization
-
-The display refresh system has been enhanced with a **hybrid refresh approach** that combines fast partial updates with periodic full refreshes:
-
-### Key Improvements
-
-1. **Partial Refresh Mode**
-   - Updates only header and footer (~50px region)
-   - Skips text rendering when content hasn't changed
-   - Reduces refresh time from 3-5s to ~200-500ms
-   - Ideal for books with static titles
-
-2. **Smart Bulk Refresh**
-   - Automatically forces full refresh every N pages (default: 5)
-   - Prevents display artifacts and ghosting
-   - Balances speed and visual stability
-   - No manual intervention required
-
-3. **Runtime Control**
-   - Can switch modes at runtime via `setRefreshMode()`
-   - Can force full refresh via `forceFullRefresh()`
-   - Debug info via `getPageCounter()`
-   - Serial output for monitoring
-
-### Configuration
-
-**params.h**:
-```cpp
-// Refresh modes
-#define REFRESH_PARTIAL_WINDOW 0   // Fast (~200ms)
-#define REFRESH_FULL_WINDOW    1   // Slow (~3-5s)
-#define REFRESH_BULK_MODE      2   // N pages at once
-
-#define DEFAULT_REFRESH_MODE REFRESH_PARTIAL_WINDOW
-#define BULK_REFRESH_THRESHOLD 5  // Force full refresh every 5 pages
-```
-
-### Performance Comparison
-
-| Mode | Time per Page | Artifacts | Use Case |
-|------|---------------|-----------|----------|
-| Full refresh (old) | 3-5s | None | Always stable |
-| Partial mode | 200-500ms | Rare | Fast navigation |
-| Bulk mode (default) | 200-500ms | Occasional (every 5 pages) | Best balance |
-| Forced full | 3-5s | None | Debug mode |
-
-### Debugging
-
-Serial output shows refresh mode:
-- `REFRESH MODE: PARTIAL` + `Skipping text (partial refresh)` = Fast
-- `REFRESH MODE: FULL` + `Drawing text content` = Slow
-- `BULK REFRESH: Forcing full refresh` = Full refresh triggered
-
-Page counter tracks progress: `PAGE COUNTER: 3/5` (3 pages since last full refresh)
-
-### Benefits
-
-- ✅ **Fast navigation**: 4-5x faster for most page turns
-- ✅ **Display stability**: Automatic artifact prevention
-- ✅ **Memory efficient**: No extra RAM needed
-- ✅ **User configurable**: Can change modes as needed
-- ✅ **Works with all books**: No size limitations
-
-### Future Enhancements
-
-1. **Content-aware refresh**: Only refresh when content actually changed
-2. **Adaptive threshold**: Adjust bulk threshold based on content
-3. **Hybrid approach**: Queue multiple pages, render in one batch
-4. **Touch optimization**: Faster refresh for touch interactions
-
-### Integration with Layout Engine
-
-The refresh system works seamlessly with the layout engine:
-
-1. **Layout Phase**: Layout engine calculates exact page break
-2. **Content Extraction**: Extract text using tracked positions
-3. **Refresh Decision**: Choose partial vs full based on mode
-4. **Display**: Render with appropriate refresh mode
-5. **Position Tracking**: Update for next page
-
-This combination ensures:
-- Accurate pagination (layout engine)
-- Fast display updates (partial refresh)
-- Visual stability (bulk refresh)
-
-### Testing Recommendations
-
-1. **Test with short words**: Verify partial refresh doesn't skip content
-2. **Test with long paragraphs**: Check artifact prevention
-3. **Test with different books**: Ensure works for all content types
-4. **Monitor serial output**: Verify refresh mode switching
-5. **Measure timing**: Confirm 200-500ms for partial, 3-5s for full
-
-## Complete System Overview
-
-### Text Processing Pipeline
-
-```
-1. Read book content from LittleFS
-2. Layout engine processes word-by-word
-3. Build page layout with exact character tracking
-4. Extract page content using tracked positions
-5. Refresh system decides: partial vs full refresh
-6. Display renders with appropriate optimization
-7. Update reading position in Preferences
-8. Save layout for next page transition
-```
-
-### Data Flow
-
-```
-Book File → Layout Engine → Page Layout → Refresh Decision → Display
-                                    ↓
-                           Content Extraction
-                                    ↓
-                           Position Tracking → Preferences
-```
-
-### Memory Profile
-
-- **Layout buffer**: ~200 bytes (TextLine structures)
-- **Page content**: Variable (based on page size)
-- **Book buffer**: 16KB (configurable)
-- **Refresh system**: ~48 bytes (3 counters)
-- **Total overhead**: Minimal (< 2KB)
-
-### Performance Profile
-
-- **Layout computation**: ~5-10ms
-- **Partial refresh**: ~200-500ms
-- **Full refresh**: ~3-5s
-- **Position tracking**: < 1ms
-- **Total page turn**: 200-500ms (partial), 3-5s (full)
-
-The implementation balances speed, stability, and memory efficiency for optimal e-reader experience.

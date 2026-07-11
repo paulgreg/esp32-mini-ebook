@@ -22,12 +22,6 @@ extern GxEPD2_3C<GxEPD2_270c, GxEPD2_270c::HEIGHT> display;
 #define FONT_READING_10PT Roboto_Regular10pt8b // Primary reading font (larger) 
 #define FONT_UI Roboto_Bold10pt8b             // UI elements and headers
 
-// Global refresh mode variables
-extern int g_refreshMode;
-extern int g_pageCounter;
-extern int g_bulkRefreshThreshold;
-extern bool g_firstDisplay;
-
 // Function declarations (implementation in display.cpp)
 void drawUITextRightAlign(int x, int y, const char* text, int color);
 void drawUITextCenterAlign(int x, int y, const char* text, int color);
@@ -41,10 +35,7 @@ void displayTestPage();
 void clearDisplay();
 
 // Refresh control functions
-void setRefreshMode(int mode);  // 0=partial, 1=full
-void forceFullRefresh();        // Force immediate full refresh
-void initDisplayForBoot();      // Initialize for boot with full refresh
-int getPageCounter();           // Debug: current page in cycle
+void initDisplayForBoot();      // Initialize display state
 
 #endif // DISPLAY_H
 

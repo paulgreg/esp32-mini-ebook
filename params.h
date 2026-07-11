@@ -18,22 +18,18 @@
 #define CHARACTERS_PER_LINE 34    // Average characters that fit per line
 #define VISUAL_PAGE_CHARACTER_LIMIT (MAX_LINES_PER_PAGE * CHARACTERS_PER_LINE)  // ~245 chars
 
-// Display refresh optimization
-#define REFRESH_PARTIAL_WINDOW 0   // Main text + footer only - fast (~200ms)
-#define REFRESH_FULL_WINDOW    1   // Full page - slow (3-5s)
-#define REFRESH_BULK_MODE      2   // N pages at once
-
-// Default refresh mode - start with partial for faster navigation
-#define DEFAULT_REFRESH_MODE REFRESH_PARTIAL_WINDOW
-
-// Bulk refresh threshold - force full refresh every N pages
-#define BULK_REFRESH_THRESHOLD 5
+// Display refresh optimization - full refresh only
+#define REFRESH_FULL_WINDOW    0   // Full page refresh only (3-5s)
 
 // Header height - includes title, separator, and gap (y=15 title + 5px gap + separator at y=20)
 #define HEADER_HEIGHT 30
 
-// Partial refresh area (main text + footer, excluding header)
-// Starts at y=HEADER_HEIGHT and goes to bottom (176)
-#define PARTIAL_REFRESH_HEIGHT (DISPLAY_HEIGHT - HEADER_HEIGHT)
+// Button configuration
+# 
+#define BUTTON_NEXT_PIN    GPIO_NUM_25
+#define BUTTON_PREV_PIN    GPIO_NUM_26
+#define BUTTON_MENU_PIN    GPIO_NUM_27
+
+#define BUTTON_DEBOUNCE_DELAY_MS  100
 
 #endif // PARAMS_H
