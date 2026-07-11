@@ -83,6 +83,7 @@ The storage system is designed with future HTTP integration in mind:
    - Go to `Tools` > `ESP32 LittleFS Data Upload`
    - Select your `data/` folder containing converted ebooks
    - Click Upload
+   - if errors occurs, close serial monitor window
 
 ### Partition Layout (NO OTA / 1MB App / 3MB SPIFFS)
 
