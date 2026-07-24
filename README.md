@@ -2,12 +2,17 @@
 
 The ebook reader uses ESP32's flash storage to store books and reading positions. The system combines LittleFS for book content storage and Preferences for metadata storage.
 
+## Status
+
+Project stopped because my waveshare eink screen takes too long to refresh.
+I may continue if I found a faster refresh screen.
+
 ## Connection
 
  - use ground near P23
  - P25 : BUTTON_NEXT_PIN
  - P26 : BUTTON_PREV_PIN
- - P27 : BUTTON_MENU_PIN    
+ - P27 : BUTTON_MENU_PIN
 
 ## Storage System Design
 
